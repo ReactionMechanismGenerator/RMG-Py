@@ -71,13 +71,16 @@ test-all:
 	python -m pytest
 
 test test-unittests:
-	python -m pytest -m "not functional and not database"
+	python -m pytest -m "not functional and not database and not rms"
 
 test-functional:
 	python -m pytest -m "functional"
 
 test-database:
 	python -m pytest -m "database"
+
+test-rms:
+	python -m pytest -m "rms"
 
 eg0: all
 	mkdir -p testing/eg0
