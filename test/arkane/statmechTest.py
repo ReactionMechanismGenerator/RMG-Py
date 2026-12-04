@@ -74,11 +74,22 @@ H2O2_SCAN_ROTOR = "HinderedRotor(scanLog=Log('{scan}'), pivots=[1, 2], top=[1, 3
 
 # Expected E0 (J/mol) of H2O2 from the b3lyp/6-311+g(3df,2p) logs in arkane/data/H2O2.
 # This value is not intrinsic to the log files: it includes the atom energy corrections
-# (atom_energies, atom_hf, atom_thermal), bond additivity corrections, and frequency scale
-# factor from input/quantum_corrections/data.py in RMG-database, so it must be updated
-# whenever those data change (last updated for the ATcT atom enthalpies, RMG-database #603).
+# (atom_energies, atom_hf, atom_thermal) and bond additivity corrections from
+# input/quantum_corrections/data.py in RMG-database, so it must be updated whenever those data
+# change (last updated for the ATcT atom enthalpies, RMG-database #603). The StatMechJob is
+# created directly, so the frequency scale factor is 1 and does not come from RMG-database.
 # Only test_h2o2_e0_with_database_corrections should compare against it.
 H2O2_E0 = -145935.26733679877
+
+BENZYL_DATA_DIR = os.path.abspath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "arkane", "data", "Benzyl")
+)
+# Expected E0 (J/mol) of benzyl from the CBS-QB3 logs in arkane/data/Benzyl, loaded through an
+# Arkane input file with bond corrections. Like H2O2_E0, it includes the atom energy corrections
+# and bond additivity corrections from RMG-database; here the frequency scale factor for CBS-QB3
+# also comes from RMG-database. It must be updated whenever input/quantum_corrections/data.py
+# changes. Only test_benzyl_e0_with_database_corrections should compare against it.
+BENZYL_E0 = 195160.8829618757
 
 
 def load_h2o2(species_path, input_text):
@@ -283,6 +294,41 @@ class TestStatmech:
                                        rotors="")
         h2o2, _ = load_h2o2(str(tmp_path / "H2O2.py"), input_text)
         assert round(abs(h2o2.conformer.E0.value_si - H2O2_E0), 7) == 0
+
+    @pytest.mark.database
+    def test_benzyl_e0_with_database_corrections(self, tmp_path):
+        """
+        Test the corrected E0 of benzyl against a stored value.
+
+        This complements test_h2o2_e0_with_database_corrections: it covers carbon, a composite
+        method (CBS-QB3), and the frequency scale factor and bond additivity corrections that an
+        Arkane input file looks up in RMG-database. It must be updated when
+        input/quantum_corrections/data.py changes (see BENZYL_E0). E0 does not depend on the
+        hindered rotor, so none is loaded.
+        """
+        (tmp_path / "input.py").write_text(
+            'modelChemistry = "CBS-QB3"\n'
+            "useHinderedRotors = False\n"
+            "useBondCorrections = True\n"
+            "species('C7H7', 'benzyl.py')\n"
+            "statmech('C7H7')\n"
+        )
+        energy_path = os.path.join(BENZYL_DATA_DIR, "BenzylEnergy.log")
+        freq_path = os.path.join(BENZYL_DATA_DIR, "BenzylFreq.log")
+        (tmp_path / "benzyl.py").write_text(
+            "bonds = {'C=C': 3, 'C-C': 4, 'C-H': 7}\n"
+            "externalSymmetry = 2\n"
+            "spinMultiplicity = 2\n"
+            "opticalIsomers = 1\n"
+            f"energy = {{'CBS-QB3': Log('{energy_path}')}}\n"
+            f"geometry = Log('{freq_path}')\n"
+            f"frequencies = Log('{freq_path}')\n"
+        )
+        job_list = Arkane().load_input_file(str(tmp_path / "input.py"))
+        statmech_jobs = [job for job in job_list if isinstance(job, StatMechJob)]
+        assert len(statmech_jobs) == 1
+        statmech_jobs[0].load(pdep=False, plot=False)
+        assert statmech_jobs[0].species.conformer.E0.value_si == pytest.approx(BENZYL_E0, abs=1e-3)
 
     def test_hinder_rotor_from_1d_array(self, tmp_path):
         """
