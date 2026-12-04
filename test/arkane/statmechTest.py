@@ -45,6 +45,13 @@ from arkane.modelchem import LevelOfTheory
 from arkane.statmech import ScanLog, StatMechJob, determine_rotor_symmetry, is_linear
 import pytest
 
+# Expected E0 (J/mol) of H2O2 from the b3lyp/6-311+g(3df,2p) logs in arkane/data/H2O2.
+# This value is not intrinsic to the log files: it includes the atom energy corrections
+# (atom_energies, atom_hf, atom_thermal), bond additivity corrections, and frequency scale
+# factor from input/quantum_corrections/data.py in RMG-database, so it must be updated
+# whenever those data change (last updated for the ATcT atom enthalpies, RMG-database #603).
+H2O2_E0 = -145935.26733679877
+
 
 class TestStatmech:
     """
@@ -224,7 +231,7 @@ rotors = [HinderedRotor(scanLog=Log('{scan}'), pivots=[1, 2], top=[1, 3], symmet
         statmech_job = StatMechJob(species=h2o2, path=h2o2_path)
         statmech_job.level_of_theory = LevelOfTheory("b3lyp", "6-311+g(3df,2p)")
         statmech_job.load(pdep=False, plot=False)
-        assert round(abs(h2o2.conformer.E0.value_si - -146031.49933673252), 7) == 0
+        assert round(abs(h2o2.conformer.E0.value_si - H2O2_E0), 7) == 0
         os.remove(h2o2_path)
 
     def test_hinder_rotor_from_1d_array(self):
@@ -367,7 +374,7 @@ rotors = [HinderedRotor1DArray(
         assert statmech_job.raw_hindered_rotor_data[0][2] == 1
         assert np.allclose(statmech_job.raw_hindered_rotor_data[0][3], angles, atol=1e-6)
         assert np.allclose(statmech_job.raw_hindered_rotor_data[0][4], energies, atol=1e-6)
-        assert round(abs(h2o2.conformer.E0.value_si - -146031.49933673252), 7) == 0
+        assert round(abs(h2o2.conformer.E0.value_si - H2O2_E0), 7) == 0
         os.remove(h2o2_path)
 
     def test_scanlog_class(self):
