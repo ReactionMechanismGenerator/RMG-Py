@@ -33,6 +33,7 @@ Reaction Mechanism Simulator (RMS)
 """
 
 import os
+from copy import deepcopy
 try:
     from yaml import CDumper as Dumper
 except ImportError:
@@ -110,6 +111,35 @@ def get_radicals(spc):
         return spc.molecule[0].multiplicity-1
 
 
+def charge_transfer_to_arrheniusq_dict(kinetics):
+    """
+    Return the RMS ``Arrheniusq`` dictionary for an :class:`ArrheniusChargeTransfer` or
+    :class:`SurfaceChargeTransfer` kinetics object, for writing to a .rms file.
+
+    RMS evaluates the barrier as ``Ea + q*F*(phi - V0)``, so the rate is written at its own
+    reference potential ``V0``, with the same parameters that ``to_rms()`` passes to RMS during
+    an RMG run. The kinetics object is not modified: it is usually a reaction in the live model.
+    (Before RMS had a ``V0`` field, this function re-referenced the kinetics to 0 V in place by
+    calling ``change_v0(0.0)``.)
+    """
+    if kinetics.V0 is None:
+        raise ValueError(f"Cannot write {kinetics!r} to RMS without a reference potential V0. "
+                         "Set it first, e.g. with Reaction.set_reference_potential().")
+    A = kinetics.A.value_si
+    if kinetics.T0.value_si != 1.0:
+        # RMS uses A*T^n, i.e. T0 = 1 K
+        A /= kinetics.T0.value_si ** kinetics.n.value_si
+    return {
+        "type": "Arrheniusq",
+        "A": A,
+        "Ea": kinetics.Ea.value_si,
+        "n": kinetics.n.value_si,
+        # Keep q consistent with to_rms() in rmgpy/rmg/reactionmechanismsimulator_reactors.py
+        "q": kinetics.alpha.value_si * kinetics.electrons.value_si,
+        "V0": kinetics.V0.value_si,
+    }
+
+
 def obj_to_dict(obj, spcs, names=None, label="solvent"):
     result_dict = dict()
     if isinstance(obj, Species):
@@ -142,7 +172,13 @@ def obj_to_dict(obj, spcs, names=None, label="solvent"):
     elif isinstance(obj, Reaction):
         result_dict["reactants"] = [names[spcs.index(x)] for x in obj.reactants]
         result_dict["products"] = [names[spcs.index(x)] for x in obj.products]
-        result_dict["kinetics"] = obj_to_dict(obj.kinetics, spcs, names)
+        kinetics = obj.kinetics
+        if isinstance(kinetics, (ArrheniusChargeTransfer, SurfaceChargeTransfer)) and kinetics.V0 is None:
+            # Reference the rate to the reversible potential, as to_rms() does (at 300 K),
+            # but on a copy so that the model's kinetics are not changed by writing a file.
+            kinetics = deepcopy(kinetics)
+            kinetics.V0 = (obj.get_reversible_potential(300), 'V')
+        result_dict["kinetics"] = obj_to_dict(kinetics, spcs, names)
         result_dict["type"] = "ElementaryReaction"
         result_dict["radicalchange"] = sum([get_radicals(x) for x in obj.products]) - \
                                        sum([get_radicals(x) for x in obj.reactants])
@@ -154,21 +190,8 @@ def obj_to_dict(obj, spcs, names=None, label="solvent"):
         result_dict["A"] = obj.A.value_si
         result_dict["Ea"] = obj.Ea.value_si
         result_dict["n"] = obj.n.value_si
-    elif isinstance(obj, ArrheniusChargeTransfer):
-        obj.change_t0(1.0)
-        obj.change_v0(0.0)
-        result_dict["type"] = "Arrheniusq"
-        result_dict["A"] = obj.A.value_si
-        result_dict["Ea"] = obj.Ea.value_si
-        result_dict["n"] = obj.n.value_si
-        result_dict["q"] = obj._alpha.value_si*obj._electrons.value_si
-    elif isinstance(obj, SurfaceChargeTransfer):
-        obj.change_v0(0.0)
-        result_dict["type"] = "Arrheniusq"
-        result_dict["A"] = obj.A.value_si
-        result_dict["Ea"] = obj.Ea.value_si
-        result_dict["n"] = obj.n.value_si
-        result_dict["q"] = obj._alpha.value_si*obj._electrons.value_si
+    elif isinstance(obj, (ArrheniusChargeTransfer, SurfaceChargeTransfer)):
+        result_dict.update(charge_transfer_to_arrheniusq_dict(obj))
     elif isinstance(obj, Marcus):
         result_dict["type"] = "Marcus"
         result_dict["A"] = obj.A.value_si

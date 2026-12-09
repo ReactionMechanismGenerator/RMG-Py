@@ -57,14 +57,16 @@ Default pytest flags include `-s -vv --keep-duplicates` and coverage (`--cov=ark
 Markers (from `pytest.ini`):
 - `@pytest.mark.functional` — slower functional tests
 - `@pytest.mark.database` — tests that require RMG-database to be cloned and loaded
+- `@pytest.mark.rms` — tests that load Julia and ReactionMechanismSimulator (minutes of start-up). `test/conftest.py` skips them when `juliacall` is not installed. Use it for anything that calls `Main` / `to_rms()`, so that plain unit-test runs never start Julia.
 - Unmarked = unit tests
 
 Make targets:
 ```bash
-make test            # unit tests only (excludes functional, database)
+make test            # unit tests only (excludes functional, database, rms)
 make test-functional
 make test-database
-make test-all        # everything
+make test-rms        # tests that need Julia + RMS
+make test-all        # everything (rms tests are skipped if RMS is not installed)
 ```
 
 Run a subset directly:
@@ -76,7 +78,7 @@ pytest -m "functional"
 
 `pytest-xdist` (`-n auto`) is supported but **incompatible with RMS/Julia** — only use when RMS is not installed.
 
-`test/conftest.py` forces `multiprocessing.set_start_method('fork')` and silences OpenBabel error logging. Be aware of the `fork` start method when adding tests that touch multiprocessing.
+`test/conftest.py` forces `multiprocessing.set_start_method('fork')`, silences OpenBabel error logging, and skips `rms`-marked tests when RMS is not installed. Be aware of the `fork` start method when adding tests that touch multiprocessing.
 
 ### Regression tests
 
