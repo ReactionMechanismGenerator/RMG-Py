@@ -31,6 +31,7 @@
 This module contains unit tests of the :mod:`arkane.ess.qchem` module.
 """
 
+import logging
 import os
 
 
@@ -167,3 +168,47 @@ class QChemLogTest:
         with pytest.raises(LogError):
             log = QChemLog(os.path.join(self.data_path, "npropyl.out"))
             imaginary_freq = log.load_negative_frequency()
+
+    def test_load_conformer_drops_all_imaginary_frequencies(self):
+        """
+        Load a QChem TS frequency log with two imaginary modes (the CH4 + OH reaction mode
+        and a small OH torsion) and check that neither ends up in the harmonic oscillator.
+        """
+        log = QChemLog(os.path.join(self.data_path, "ts_CH4_OH_freq.out"))
+        conformer, unscaled_frequencies = log.load_conformer()
+        frequencies = conformer.modes[2]._frequencies.value
+        # 7 atoms: 3N - 6 = 15 modes, of which 2 are imaginary
+        assert len(frequencies) == 13
+        assert min(frequencies) == 345.52
+        assert len(unscaled_frequencies) == 13
+        assert min(unscaled_frequencies) == 345.52
+        # the reaction mode is still available as the TS imaginary frequency
+        assert log.load_negative_frequency() == -1278.98
+
+    def test_load_conformer_warns_about_dropped_imaginary_frequencies(self, caplog):
+        """
+        Check that a warning naming the additional imaginary frequency is logged
+        when a QChem log has more than one imaginary mode.
+        """
+        log = QChemLog(os.path.join(self.data_path, "ts_CH4_OH_freq.out"))
+        with caplog.at_level(logging.WARNING):
+            log.load_conformer()
+        warnings = [record.getMessage() for record in caplog.records if record.levelno == logging.WARNING]
+        assert len(warnings) == 1
+        assert "2 imaginary frequencies" in warnings[0]
+        assert "[-16.54]" in warnings[0]
+
+    def test_load_conformer_single_imaginary_frequency(self, caplog):
+        """
+        Load a QChem TS frequency log with a single imaginary mode and check
+        that only that mode is removed, without a warning.
+        """
+        log = QChemLog(os.path.join(self.data_path, "ts004630.log"))
+        with caplog.at_level(logging.WARNING):
+            conformer, unscaled_frequencies = log.load_conformer()
+        assert not [record for record in caplog.records if record.levelno == logging.WARNING]
+        frequencies = conformer.modes[2]._frequencies.value
+        # 16 atoms: 3N - 6 = 42 modes, of which 1 is imaginary
+        assert len(frequencies) == 41
+        assert frequencies[0] == 140.85
+        assert frequencies[-1] == 3272.89
