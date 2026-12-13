@@ -260,9 +260,15 @@ class QChemLog(ESSAdapter):
                                         frequencies.extend([float(d) for d in line.split()[-1:]])
                                 line = f.readline()
                             line = f.readline()
-                            # If there is an imaginary frequency, remove it
-                            if frequencies[0] < 0.0:
-                                frequencies = frequencies[1:]
+                            # Remove all imaginary frequencies (printed as negative values)
+                            imaginary_frequencies = [f for f in frequencies if f < 0.0]
+                            if len(imaginary_frequencies) > 1:
+                                logging.warning(f'QChem output file {self.path} has {len(imaginary_frequencies)} '
+                                                f'imaginary frequencies. The first ({imaginary_frequencies[0]} cm^-1) '
+                                                f'is taken as the reaction mode. The additional imaginary '
+                                                f'frequencies {imaginary_frequencies[1:]} cm^-1 were dropped, so the '
+                                                f'conformer has no vibration for them.')
+                            frequencies = [f for f in frequencies if f > 0.0]
 
                             unscaled_frequencies = frequencies
                             vibration = HarmonicOscillator(frequencies=(frequencies, "cm^-1"))
