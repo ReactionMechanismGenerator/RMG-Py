@@ -20,9 +20,13 @@ check:
 	@ python utilities.py check-dependencies
 	@ python utilities.py check-pydas
 
+# Build the extensions in place first, then have pip only register the package.
+# If pip built them, it would do so in a temporary directory that it then deletes,
+# so the next `make build` would compile everything a second time.
 define DO_INSTALL
 	@ python utilities.py check-pydas
-	python -m pip install --no-build-isolation -vv -e .
+	python setup.py build_ext --inplace
+	RMG_SKIP_EXT=1 python -m pip install --no-build-isolation -vv -e .
 	@ touch $(INSTALL_SENTINEL)
 endef
 
