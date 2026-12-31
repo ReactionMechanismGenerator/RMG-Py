@@ -23,7 +23,7 @@ git clone https://github.com/ReactionMechanismGenerator/RMG-database ../RMG-data
 make install
 ```
 
-`make install` runs `python utilities.py check-pydas` (which writes [rmgpy/solver/settings.pxi](rmgpy/solver/settings.pxi) — see Cython section), then `pip install --no-build-isolation -vv -e .`, then touches a `.installed` sentinel. Subsequent `make` invocations skip reinstall unless the sentinel is missing.
+`make install` runs `python utilities.py check-pydas` (which writes [rmgpy/solver/settings.pxi](rmgpy/solver/settings.pxi) — see Cython section), then `python setup.py build_ext --inplace`, then `RMG_SKIP_EXT=1 pip install --no-build-isolation -vv -e .`, then touches a `.installed` sentinel. Subsequent `make` invocations skip reinstall unless the sentinel is missing. `RMG_SKIP_EXT=1` makes `setup.py` omit the Cython extensions, so that pip only registers the package; without it, recent pip versions compile everything in a temporary directory that they then delete, and the next `make build` has to compile it all again.
 
 **Always keep [environment.yml](environment.yml) and [.conda/meta.yaml](.conda/meta.yaml) in sync** — both define runtime deps and CI builds from `meta.yaml` for the conda package.
 
