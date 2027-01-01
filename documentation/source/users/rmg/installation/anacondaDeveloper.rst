@@ -321,8 +321,6 @@ You can use the following settings to configure the pytest framework::
     "python.testing.pytestEnabled": true,
     "python.testing.pytestPath": "python -m pytest",
     "python.testing.pytestArgs": [
-        "-p", "julia.pytestplugin",
-        "--julia-compiled-modules=no",
         "--ignore", "test/regression",
         "-m", "not functional",
         // "-n", "auto", // number of parallel processes, if you install pytest-xdist
@@ -332,10 +330,7 @@ You can use the following settings to configure the pytest framework::
 To run the tests, you can click the Run All Tests button in the Test Explorer view.
 Learn more at the `Python testing in Visual Studio Code <https://code.visualstudio.com/docs/python/testing>`_ documentation.
 
-Given the time taken for Julia to compile things every time it launches,
-you might find this to be painfully slow even for a simple test.
-It may be possible to use ``--julia-sysimage=JULIA_SYSIMAGE`` instead of ``--julia-compiled-modules=no``,
-or disable PyJulia entirely.
+If you have installed RMS, any test that uses it has to wait for Julia to compile RMS first, which can take a minute or so.
 If you find a better way to do this, or clearer instructions, 
 please `update this section <https://github.com/ReactionMechanismGenerator/RMG-Py/edit/main/documentation/source/users/rmg/installation/anacondaDeveloper.rst>`_.
 
