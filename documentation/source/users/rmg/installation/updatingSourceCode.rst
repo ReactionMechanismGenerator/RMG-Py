@@ -27,9 +27,24 @@ Again, for those (still) using ``https``, the command is instead::
 
     git pull https://github.com/ReactionMechanismGenerator/RMG-database.git main
 
-We also recommend that the RMS julia package is updated::
+After updating RMG-Py you must compile it again, or you will keep running the old version of any compiled code.
+Activate your conda environment, and run ``make``::
 
-    julia -e 'using Pkg; Pkg.update("ReactionMechanismSimulator")'
+    conda activate rmg_env
+    cd RMG-Py
+    make
+
+This only recompiles what has changed, and warns you if some of the main dependencies are missing.
+If the dependencies listed in ``environment.yml`` have changed, either update your environment before running ``make``::
+
+    conda env update -n rmg_env -f environment.yml
+
+or (often better) make a new one, by following the :ref:`installation instructions <anacondaDeveloper>` from the step that creates the environment.
+
+If you use RMS, we also recommend updating it, by running its installation script again with the environment active::
+
+    cd RMG-Py
+    source install_rms.sh
 
 For more information about how to use the Git workflow to make changes to the source code, please
 refer to the handy `Git Tutorial <https://git-scm.com/docs/gittutorial>`_
