@@ -47,6 +47,7 @@ Cython conventions in this repo:
 - New extension files **must be added to `ext_modules` in `setup.py`** or they will silently not be built.
 - The DASPK/DASSL solver is selected at compile time via `rmgpy/solver/settings.pxi` (auto-written by `utilities.py check-pydas` from whatever PyDAS variant is installed). Do not commit changes to `settings.pxi`.
 - macOS-specific: `setup.py` deduplicates `-Wl,-rpath` flags from sysconfig before invoking Cython, to work around an LC_RPATH issue with conda-forge's Python on darwin. Don't remove that block.
+- `setup.py` cythonizes and compiles up to 8 extensions at once by default; set `RMG_BUILD_JOBS=N` to change that (`make -j` has no effect on it). Keep the `if __name__ == '__main__'` guard around `setup()`: without it the cythonize worker processes fail on macOS, where they re-import `setup.py`.
 
 ## Tests
 
