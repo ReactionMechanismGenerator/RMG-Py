@@ -85,7 +85,7 @@ homebrew-python (which used to be at ``https://github.com/Homebrew/homebrew-pyth
 * Build RMG-Py::
 
 	cd ~/Code/RMG-Py
-	make -j4
+	make
 
 * Run an example: ::
 

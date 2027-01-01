@@ -75,6 +75,18 @@ directives = {
     # 'embedsignature': True,
 }
 
+# Number of extensions to cythonize, and then to compile, at the same time. The cap limits memory
+# use (up to 400 MB per job), and more jobs would hardly help because a few big files dominate.
+# Set RMG_BUILD_JOBS to override.
+if os.environ.get('RMG_BUILD_JOBS'):
+    build_jobs = int(os.environ['RMG_BUILD_JOBS'])
+else:
+    try:
+        cpus = len(os.sched_getaffinity(0))  # respects the limits set by e.g. Slurm
+    except AttributeError:  # not available on macOS
+        cpus = os.cpu_count() or 1
+    build_jobs = min(cpus, 8)
+
 ext_modules = [
     # RMG
     'rmgpy/rmgobject.pyx',
@@ -163,28 +175,31 @@ scripts = [
 # Read the version number
 exec(open('rmgpy/version.py').read())
 
-# Initiate the build and/or installation
-setup(
-    name='reactionmechanismgenerator',
-    version=__version__,
-    description='Reaction Mechanism Generator',
-    author='William H. Green and the RMG Team',
-    author_email='rmg_dev@mit.edu',
-    url='https://reactionmechanismgenerator.github.io',
-    python_requires='>=3.10,<3.12',
-    packages=find_packages(where='.', include=["rmgpy*"]) + find_packages(where='.', include=["arkane*"]),
-    scripts=scripts,
-    entry_points={
-        'console_scripts': [
-            'rmg.py = rmgpy.__main__:main',
-            'Arkane.py = arkane.__main__:main',
-        ],
-    },
-    include_package_data=True,
-    package_data={
-        "": ["*.pxd"],
-    },
-    ext_modules=cythonize(ext_modules, compiler_directives=directives),
-    include_dirs=numpy.get_include(),
-    install_requires=["Cython", "numpy"],
-)
+# Initiate the build and/or installation.
+# The guard is needed because cythonize's worker processes import this file again on macOS.
+if __name__ == '__main__':
+    setup(
+        name='reactionmechanismgenerator',
+        version=__version__,
+        description='Reaction Mechanism Generator',
+        author='William H. Green and the RMG Team',
+        author_email='rmg_dev@mit.edu',
+        url='https://reactionmechanismgenerator.github.io',
+        python_requires='>=3.10,<3.12',
+        packages=find_packages(where='.', include=["rmgpy*"]) + find_packages(where='.', include=["arkane*"]),
+        scripts=scripts,
+        entry_points={
+            'console_scripts': [
+                'rmg.py = rmgpy.__main__:main',
+                'Arkane.py = arkane.__main__:main',
+            ],
+        },
+        include_package_data=True,
+        package_data={
+            "": ["*.pxd"],
+        },
+        ext_modules=cythonize(ext_modules, compiler_directives=directives, nthreads=build_jobs),
+        options={'build_ext': {'parallel': build_jobs}},  # `build_ext --parallel N` overrides this
+        include_dirs=numpy.get_include(),
+        install_requires=["Cython", "numpy"],
+    )
