@@ -4,33 +4,29 @@
 Installation by Source Using Anaconda Environment for Unix-based Systems: Linux and Mac OSX
 *******************************************************************************************
 
-#. Before you begin — check your build tools are up to date.
+These steps install RMG-Py from source on Linux or MacOS, in a conda environment of its own.
+Steps 1 and 2 set up your computer, and only need doing once.
 
-   RMG-Py compiles Cython extensions during installation, so your C compiler and
-   conda installation must be reasonably modern or the build will fail.
+#. Install the system-level build tools, and check that they are up to date.
 
-   **On MacOS:** Ensure your Xcode Command Line Tools are current. If they are more than a year or two old, either download the latest Command Line Tools from `Apple Developer Downloads <https://developer.apple.com/download/all/>`_ (free Apple ID required) or manually remove them and reinstall them using::
+   A few dependencies should not be installed via conda:
+   `Git <https://git-scm.com/>`_ for version control, `GNU Make <https://www.gnu.org/software/make/>`_, and C and C++ compilers.
+   RMG-Py compiles Cython extensions during installation, so the compilers must be reasonably modern or the build will fail.
+
+   **On MacOS**, these all come with Apple's Xcode Command Line Tools. To install them, run::
 
        xcode-select --install
 
-   **conda version:** Ensure conda is also up to date.  To update::
+   If they are already installed, check their version with::
 
-       conda update -n base -c conda-forge conda
+       pkgutil --pkg-info=com.apple.pkg.CLTools_Executables
 
-   If ``conda update`` does not advance the version (which can happen), install a specific release explicitly, e.g.::
+   The first part of the version number should be close to your MacOS version (shown by ``sw_vers``).
+   If they are more than a year or two old, update them through Software Update in System Settings,
+   or download the latest Command Line Tools from `Apple Developer Downloads <https://developer.apple.com/download/all/>`_ (free Apple ID required).
 
-       conda install -n base -c conda-forge conda=26.3
-
-#. If you do not already have the `conda` package manager (or Anaconda) then install it via `miniforge`, by following the `Miniforge installation instructions <https://github.com/conda-forge/miniforge?tab=readme-ov-file#install>`_.
-
-
-
-#. There are a few system-level dependencies which are required and should not be installed via Conda. These include
-   `Git <https://git-scm.com/>`_ for version control, `GNU Make <https://www.gnu.org/software/make/>`_, and the C and C++ compilers from the `GNU Compiler Collection (GCC) <https://gcc.gnu.org/>`_ for compiling RMG.
-
-   For Linux users, you can check whether these are already installed by simply calling them via the command line, which
-   will let you know if they are missing. To install any missing packages, you should use the appropriate package manager
-   for your system.
+   **On Linux**, you can check whether ``git``, ``gcc``, ``g++`` and ``make`` are already installed by simply calling them via the command line, which
+   will let you know if they are missing. To install any missing packages, use the package manager for your system.
 
    a. On Ubuntu and Debian the package manager is ``apt`` ::
 
@@ -50,14 +46,22 @@ Installation by Source Using Anaconda Environment for Unix-based Systems: Linux 
 
        sudo pacman -S git gcc make
 
-   f. For MacOS users, the above packages can be easily obtained by installing the XCode Command Line Tools.
-      These are a set of packages relevant for software development which have been bundled together by Apple.
-      The easiest way to install this is to simply run one of the commands in the terminal, e.g. ``git``.
-      The terminal will then prompt you to install the Command Line Tools.
-      See the warning in step 1 about keeping the tools up to date.
+#. Install the ``conda`` package manager, or check that it is up to date.
+
+   If you do not already have ``conda``, install it via ``miniforge``, by following the `Miniforge installation instructions <https://github.com/conda-forge/miniforge?tab=readme-ov-file#install>`_.
+   Then close and reopen your terminal, so that it can find the ``conda`` command.
+
+   If you already have ``conda``, check its version with ``conda -V``. We recommend 26.3 or later. To update::
+
+       conda update -n base -c conda-forge conda
+
+   If ``conda update`` does not advance the version (which can happen), install a specific release explicitly, e.g.::
+
+       conda install -n base -c conda-forge conda=26.3
 
 #. Install the latest versions of RMG and RMG-database through cloning the source code via Git. Make sure to start in an
    appropriate local directory where you want both RMG-Py and RMG-database folders to exist.
+   Keep the two folders next to each other, because RMG-Py looks for the database in ``../RMG-database`` by default.
    Github has deprecated password authentication from the command line, so it
    is preferred to clone the repositories using ``ssh``::
 
@@ -80,22 +84,20 @@ Installation by Source Using Anaconda Environment for Unix-based Systems: Linux 
 
    To create an environment called ``rmg_env`` containing all that you need for RMG, run::
 
-    conda env create -f environment.yml
-
-   To give it a different name (such as ``rmg_env2``), you can use the ``-n`` flag::
-
-    conda env create -f environment.yml -n rmg_env2
-
-   If you have a recent version of conda (``conda -V`` reports >= 26.3) then the preferred command is without the ``env`` subcommand::
-
     conda create --file environment.yml --name rmg_env
 
-   If any of these commands return an error due to being unable to find the ``conda`` command,
+   You can give it a different name (such as ``rmg_env2``), but then use that name wherever these instructions say ``rmg_env``.
+
+   If your version of conda is older than 26.3 (check with ``conda -V``), use this command instead::
+
+    conda env create -f environment.yml -n rmg_env
+
+   If you get an error that the ``conda`` command was not found
    (for example if you only just installed it)
    then close and reopen your terminal (or log out and log in again) to refresh your environment variables.
 
    NOTE: You may wish to forbid ``conda`` from installing from the Anaconda channels due to licensing restrictions.
-   The ``environment.yml`` file already forbids using default channels, but you may further add the file ``.condarc`` to your RMG-Py directory (or modify the ``.condarc`` in your home directory) with the following contents before running the ``conda env create`` command: ::
+   The ``environment.yml`` file already forbids using default channels, but you may further add the file ``.condarc`` to your RMG-Py directory (or modify the ``.condarc`` in your home directory) with the following contents before creating the environment: ::
 
      channels:
        - conda-forge
