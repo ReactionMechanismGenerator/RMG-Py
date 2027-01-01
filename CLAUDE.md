@@ -36,8 +36,8 @@ Optional pieces:
 Cython modules are listed explicitly in `setup.py` `ext_modules`. **Some `.py` files are cythonized** (not just `.pyx`): e.g. `rmgpy/molecule/molecule.py`, `group.py`, `atomtype.py`, `rmgpy/species.py`, `rmgpy/reaction.py`, `rmgpy/quantity.py`, `rmgpy/constants.py`. If you edit one of these, **rebuild** — the `.so` is what gets imported, not the `.py`.
 
 Workflow:
-- `make build` — incremental in-place `setup.py build_ext --inplace`. Fast. Use this after editing `.pyx`/`.pxd`/cythonized `.py`.
-- `make` (default `all`) — checks deps, ensures `.installed` sentinel, then `make build`. Safe go-to.
+- `make build` — `check-pydas`, then incremental in-place `setup.py build_ext --inplace`. Fast. Use this after editing `.pyx`/`.pxd`/cythonized `.py`.
+- `make` (default `all`) — checks deps, runs `make build`, then pip-installs if the `.installed` sentinel is missing. Safe go-to. Installing depends on `build` in the `Makefile`, so that `make -j` never runs two `build_ext` at once; keep it that way.
 - `make clean` — removes `.so`, `.pyc`, generated `.c`, `build/`, and `.installed`. Also `pip uninstall`s the package.
 - `make decython` — deletes most `.so` files (keeps `_statmech.so`, `quantity.so`, and `rmgpy/solver/*.so`) so pure Python is loaded for debugging. **Pure Python mode is not reliably tested**; expect breakage.
 
