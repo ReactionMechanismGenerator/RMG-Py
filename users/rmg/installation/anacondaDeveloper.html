@@ -174,6 +174,14 @@ The <code class="docutils literal notranslate"><span class="pre">environment.yml
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">make</span>
 </pre></div>
 </div>
+<p>The Cython extensions are built in parallel, using up to 8 of the available CPUs by default.
+To change the number of simultaneous jobs (e.g. to use less memory), set the <code class="docutils literal notranslate"><span class="pre">RMG_BUILD_JOBS</span></code> environment variable:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">RMG_BUILD_JOBS</span><span class="o">=</span><span class="mi">2</span> <span class="n">make</span>
+</pre></div>
+</div>
+<p>Note that <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">-j</span></code> does not affect this.
+If you run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">setup.py</span> <span class="pre">build_ext</span> <span class="pre">--inplace</span></code> directly, you can also add <code class="docutils literal notranslate"><span class="pre">--parallel</span> <span class="pre">N</span></code>,
+but that only controls the C compilation step, not the translation from Cython to C.</p>
 </li>
 <li><p><strong>Optional</strong>: add your RMG-Py folder to <code class="docutils literal notranslate"><span class="pre">PATH</span></code> to launch <code class="docutils literal notranslate"><span class="pre">rmg.py</span></code> from any folder.</p>
 <p>In general, this commands should be placed in the appropriate shell initialization file.
