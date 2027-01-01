@@ -146,12 +146,12 @@ if [ "$RMS_INSTALLER" = "standard" ] || [ "$RMS_INSTALLER" = "continuous" ]; the
     using Pkg
     Pkg.activate(ENV["PYTHON_JULIAPKG_PROJECT"])
     Pkg.add(Pkg.PackageSpec(name="ReactionMechanismSimulator", url="https://github.com/ReactionMechanismGenerator/ReactionMechanismSimulator.jl.git", rev=ENV["RMS_BRANCH"]))
-    println(read(joinpath(dirname(pathof(ReactionMechanismSimulator)), "..", "Project.toml"), String))
     Pkg.instantiate()
     try
         @info "Loading RMS"
         using ReactionMechanismSimulator
         @info "RMS loaded successfully!"
+        println(read(joinpath(pkgdir(ReactionMechanismSimulator), "Project.toml"), String))
     catch err
         @error "Failed to load RMS" exception=err
         Base.show_backtrace(stderr, catch_backtrace())
@@ -199,7 +199,7 @@ try:
         print("❌ ReactionMechanismSimulator is NOT installed correctly.")
         sys.exit(1)
     else:
-        print("✅ ReactionMechanismSimulator is succesfully installed!")
+        print("✅ ReactionMechanismSimulator is successfully installed!")
         sys.exit(0)
 except Exception as e:
     print("❌ Error while checking ReactionMechanismSimulator installation:")
