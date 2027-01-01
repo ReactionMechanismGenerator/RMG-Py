@@ -115,6 +115,15 @@ Installation by Source Using Anaconda Environment for Unix-based Systems: Linux 
 
     make
 
+   The Cython extensions are built in parallel, using up to 8 of the available CPUs by default.
+   To change the number of simultaneous jobs (e.g. to use less memory), set the ``RMG_BUILD_JOBS`` environment variable::
+
+    RMG_BUILD_JOBS=2 make
+
+   Note that ``make -j`` does not affect this.
+   If you run ``python setup.py build_ext --inplace`` directly, you can also add ``--parallel N``,
+   but that only controls the C compilation step, not the translation from Cython to C.
+
 #. **Optional**: add your RMG-Py folder to ``PATH`` to launch ``rmg.py`` from any folder.
 
    In general, this commands should be placed in the appropriate shell initialization file.
