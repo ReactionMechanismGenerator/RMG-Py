@@ -182,10 +182,13 @@ jobs:
       # Used below to compare the models without RMS and Julia installed. Cloning rmg_env avoids
       # solving environment.yml a second time, which is slow and can hang. Do this before
       # installing RMG, so that the clone contains only the conda packages.
+      # Use mamba, not conda: setup-miniconda made rmg_env with mamba, whose package cache conda
+      # doesn't recognize, and when conda downloads the packages again to clone them it fails on
+      # any with an epoch ("!") in the version, such as x264.
       - name: Make separate No-RMS conda env
         timeout-minutes: 30 # this should take a few minutes at most.
         run: |
-          conda create --name rmg_env_without_rms --clone rmg_env
+          mamba create -y --name rmg_env_without_rms --clone rmg_env
 
       # RMG build step
       - run: make install
