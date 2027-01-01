@@ -300,7 +300,11 @@ Make sure that the environment is active before running the tests: ``conda activ
 
     cd RMG-Py
     make test-database
-    
+
+Some of the tests write files into the ``RMG-Py`` and ``RMG-database`` folders, and do not always restore them exactly
+(for example, ``RMG-database/input/surface/libraries/metal.py`` gets reformatted).
+Check ``git status`` in both folders before you commit any changes.
+
 
 .. _vscode_testing:
 
@@ -339,6 +343,11 @@ Running Examples
 ================
 
 A number of basic examples can be run immediately.  Additional example input files can be found in the ``RMG-Py/examples`` folder.  Please read more on :ref:`Example Input Files <examples>` in the documentation.
+
+.. WARNING::
+    Each of these commands first deletes everything in its results folder (such as ``RMG-Py/testing/eg1``).
+    Copy any earlier results that you want to keep to somewhere else before you run it again.
+
     
 #. **Minimal Example**: this will run an Ethane pyrolysis model.  It should take less than a minute to complete. The results will be in the ``RMG-Py/testing/eg1`` folder::
 
