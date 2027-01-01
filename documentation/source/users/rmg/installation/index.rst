@@ -9,8 +9,21 @@ Installation
     You can also search for your problem on the issues page to see if there are already solutions in development.  Alternatively, you can email us at
     rmg_dev@mit.edu
 
-Recommended Install: Docker
-===========================
+Which installation should I choose?
+===================================
+
+* **I want to change the RMG code, edit or add to the databases, or use the latest updates:**
+  follow the :ref:`developer installation from source <anacondaDeveloper>`, for Linux or MacOS.
+
+* **I just want to run RMG:** use :ref:`Docker <installDocker>`. This works on Windows, MacOS, and Linux.
+
+* **I just want to run RMG, but can't or don't want to use Docker:**
+  use the :ref:`conda binary installation <anacondaUser>`, for Linux or MacOS. Only released versions are available this way.
+
+.. _installDocker:
+
+Recommended Install for Users: Docker
+=====================================
 
 RMG is primarily distributed using Docker, a software package for delivering applications.
 
@@ -52,7 +65,7 @@ Alternative Install: Binary Installation Using Anaconda
 If you are accustomed to using the Anaconda package manager or cannot tolerate the storage overhead of Docker, installation from Conda is also available.
 This is recommended for users who want to use RMG out of the box and are not interested in changing the RMG code or making many additions to RMG's thermodynamic and kinetics databases. 
 Installation by Conda without compiling from source is limited to `specific versions of RMG-Py <https://anaconda.org/RMG/rmg>`_ .
-If you would like to use the latest version or plan to modify the code or databases, please refer to the Developer Installation instructions below.
+If you would like to use the latest version or plan to modify the code or databases, please refer to the :ref:`developer installation instructions <anacondaDeveloper>`.
 
 .. toctree::
     :maxdepth: 1

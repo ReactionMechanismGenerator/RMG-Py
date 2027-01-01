@@ -31,14 +31,14 @@ Performance-critical code uses Cython (`.pyx` files) with declaration files (`.p
 
 ## Development Commands
 ```bash
-make install          # First-time pip editable install + Cython build. Writes a .installed sentinel; subsequent `make install` is a no-op until `make clean`.
+make install          # Incremental Cython build, then always pip editable install into the active environment.
 make build            # Incremental in-place Cython rebuild (`setup.py build_ext --inplace`). Fast — use this after editing .pyx/.pxd/cythonized .py.
-make                  # Default target: dep check, install if needed (via sentinel), then `make build`. Safe go-to.
+make                  # Default target: dep check, `make build`, then pip install if this source isn't already installed in the active environment. Safe go-to.
 make test             # Run unit tests (excludes functional/database tests)
 make test-functional  # Run functional tests
 make test-database    # Run database tests
 make test-all         # Run all tests
-make clean            # Remove .so/.pyc/.c build artifacts, the build/ dir, the .installed sentinel, and pip-uninstall the package.
+make clean            # Remove .so/.pyc/.c build artifacts, the build/ dir, and pip-uninstall the package.
 make decython         # Remove most .so files for "pure Python" debugging (keeps _statmech.so, quantity.so, and rmgpy/solver/*.so). Pure python mode is not reliably tested and might not work.
 make documentation    # Build Sphinx docs
 ```

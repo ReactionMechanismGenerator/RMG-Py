@@ -4,33 +4,29 @@
 Installation by Source Using Anaconda Environment for Unix-based Systems: Linux and Mac OSX
 *******************************************************************************************
 
-#. Before you begin — check your build tools are up to date.
+These steps install RMG-Py from source on Linux or MacOS, in a conda environment of its own.
+Steps 1 and 2 set up your computer, and only need doing once.
 
-   RMG-Py compiles Cython extensions during installation, so your C compiler and
-   conda installation must be reasonably modern or the build will fail.
+#. Install the system-level build tools, and check that they are up to date.
 
-   **On MacOS:** Ensure your Xcode Command Line Tools are current. If they are more than a year or two old, either download the latest Command Line Tools from `Apple Developer Downloads <https://developer.apple.com/download/all/>`_ (free Apple ID required) or manually remove them and reinstall them using::
+   A few dependencies should not be installed via conda:
+   `Git <https://git-scm.com/>`_ for version control, `GNU Make <https://www.gnu.org/software/make/>`_, and C and C++ compilers.
+   RMG-Py compiles Cython extensions during installation, so the compilers must be reasonably modern or the build will fail.
+
+   **On MacOS**, these all come with Apple's Xcode Command Line Tools. To install them, run::
 
        xcode-select --install
 
-   **conda version:** Ensure conda is also up to date.  To update::
+   If they are already installed, check their version with::
 
-       conda update -n base -c conda-forge conda
+       pkgutil --pkg-info=com.apple.pkg.CLTools_Executables
 
-   If ``conda update`` does not advance the version (which can happen), install a specific release explicitly, e.g.::
+   The first part of the version number should be close to your MacOS version (shown by ``sw_vers``).
+   If they are more than a year or two old, update them through Software Update in System Settings,
+   or download the latest Command Line Tools from `Apple Developer Downloads <https://developer.apple.com/download/all/>`_ (free Apple ID required).
 
-       conda install -n base -c conda-forge conda=26.3
-
-#. If you do not already have the `conda` package manager (or Anaconda) then install it via `miniforge`, by following the `Miniforge installation instructions <https://github.com/conda-forge/miniforge?tab=readme-ov-file#install>`_.
-
-
-
-#. There are a few system-level dependencies which are required and should not be installed via Conda. These include
-   `Git <https://git-scm.com/>`_ for version control, `GNU Make <https://www.gnu.org/software/make/>`_, and the C and C++ compilers from the `GNU Compiler Collection (GCC) <https://gcc.gnu.org/>`_ for compiling RMG.
-
-   For Linux users, you can check whether these are already installed by simply calling them via the command line, which
-   will let you know if they are missing. To install any missing packages, you should use the appropriate package manager
-   for your system.
+   **On Linux**, you can check whether ``git``, ``gcc``, ``g++`` and ``make`` are already installed by simply calling them via the command line, which
+   will let you know if they are missing. To install any missing packages, use the package manager for your system.
 
    a. On Ubuntu and Debian the package manager is ``apt`` ::
 
@@ -50,14 +46,22 @@ Installation by Source Using Anaconda Environment for Unix-based Systems: Linux 
 
        sudo pacman -S git gcc make
 
-   f. For MacOS users, the above packages can be easily obtained by installing the XCode Command Line Tools.
-      These are a set of packages relevant for software development which have been bundled together by Apple.
-      The easiest way to install this is to simply run one of the commands in the terminal, e.g. ``git``.
-      The terminal will then prompt you to install the Command Line Tools.
-      See the warning in step 1 about keeping the tools up to date.
+#. Install the ``conda`` package manager, or check that it is up to date.
+
+   If you do not already have ``conda``, install it via ``miniforge``, by following the `Miniforge installation instructions <https://github.com/conda-forge/miniforge?tab=readme-ov-file#install>`_.
+   Then close and reopen your terminal, so that it can find the ``conda`` command.
+
+   If you already have ``conda``, check its version with ``conda -V``. We recommend 26.3 or later. To update::
+
+       conda update -n base -c conda-forge conda
+
+   If ``conda update`` does not advance the version (which can happen), install a specific release explicitly, e.g.::
+
+       conda install -n base -c conda-forge conda=26.3
 
 #. Install the latest versions of RMG and RMG-database through cloning the source code via Git. Make sure to start in an
    appropriate local directory where you want both RMG-Py and RMG-database folders to exist.
+   Keep the two folders next to each other, because RMG-Py looks for the database in ``../RMG-database`` by default.
    Github has deprecated password authentication from the command line, so it
    is preferred to clone the repositories using ``ssh``::
 
@@ -80,22 +84,20 @@ Installation by Source Using Anaconda Environment for Unix-based Systems: Linux 
 
    To create an environment called ``rmg_env`` containing all that you need for RMG, run::
 
-    conda env create -f environment.yml
-
-   To give it a different name (such as ``rmg_env2``), you can use the ``-n`` flag::
-
-    conda env create -f environment.yml -n rmg_env2
-
-   If you have a recent version of conda (``conda -V`` reports >= 26.3) then the preferred command is without the ``env`` subcommand::
-
     conda create --file environment.yml --name rmg_env
 
-   If any of these commands return an error due to being unable to find the ``conda`` command,
+   You can give it a different name (such as ``rmg_env2``), but then use that name wherever these instructions say ``rmg_env``.
+
+   If your version of conda is older than 26.3 (check with ``conda -V``), use this command instead::
+
+    conda env create -f environment.yml -n rmg_env
+
+   If you get an error that the ``conda`` command was not found
    (for example if you only just installed it)
    then close and reopen your terminal (or log out and log in again) to refresh your environment variables.
 
    NOTE: You may wish to forbid ``conda`` from installing from the Anaconda channels due to licensing restrictions.
-   The ``environment.yml`` file already forbids using default channels, but you may further add the file ``.condarc`` to your RMG-Py directory (or modify the ``.condarc`` in your home directory) with the following contents before running the ``conda env create`` command: ::
+   The ``environment.yml`` file already forbids using default channels, but you may further add the file ``.condarc`` to your RMG-Py directory (or modify the ``.condarc`` in your home directory) with the following contents before creating the environment: ::
 
      channels:
        - conda-forge
@@ -111,9 +113,15 @@ Installation by Source Using Anaconda Environment for Unix-based Systems: Linux 
 
     conda activate rmg_env
 
-#. Compile RMG-Py after activating the conda environment ::
+   You will need to do this in every new terminal in which you want to use RMG.
+
+#. Compile and install RMG-Py, after activating the conda environment ::
 
     make
+
+   This checks the dependencies, compiles the Cython extensions, and then installs RMG-Py into the active environment in "editable" mode,
+   so that changes you make to the Python source code take effect without reinstalling.
+   Repeat this step if you make another conda environment, or after you update or edit any of the compiled code.
 
    The Cython extensions are built in parallel, using up to 8 of the available CPUs by default.
    To change the number of simultaneous jobs (e.g. to use less memory), set the ``RMG_BUILD_JOBS`` environment variable::
@@ -124,18 +132,20 @@ Installation by Source Using Anaconda Environment for Unix-based Systems: Linux 
    If you run ``python setup.py build_ext --inplace`` directly, you can also add ``--parallel N``,
    but that only controls the C compilation step, not the translation from Cython to C.
 
-#. **Optional**: add your RMG-Py folder to ``PATH`` to launch ``rmg.py`` from any folder.
+#. Check that it works by running a small example.
 
-   In general, this commands should be placed in the appropriate shell initialization file.
-   For Linux users using bash (the default on distributions mentioned here), these should be placed in ``~/.bashrc``.
-   For MacOS users using bash (default before MacOS Catalina), these should be placed in ``~/.bash_profile``, which you should create if it doesn't exist.
-   For MacOS users using zsh (default beginning in MacOS Catalina), these should be placed in ``~/.zshrc``. ::
+   Installing RMG-Py makes the ``rmg.py`` and ``Arkane.py`` commands available from any folder, whenever the environment is active.
+   There is no need to change your ``PATH``.
+   Make a new folder outside ``RMG-Py``, copy the minimal example into it, and run it from there
+   (replace ``YourFolder`` with the path leading to ``RMG-Py``)::
 
-    export PATH=YourFolder/RMG-Py/:$PATH
+    mkdir rmg_test
+    cd rmg_test
+    cp YourFolder/RMG-Py/examples/rmg/minimal/input.py .
+    rmg.py input.py
 
-   NOTE: Make sure to change ``YourFolder`` to the path leading to the ``RMG-Py`` code. Not doing so will lead to an error stating that python cannot find the module ``rmgpy``.
-
-   Be sure to either close and reopen your terminal to refresh your environment variables (``source ~/.bashrc`` or ``source ~/.zshrc``).
+   It should take less than a minute or so, and you should see ``MODEL GENERATION COMPLETED`` near the end of the output.
+   The results will be in the same folder as the input file.
 
 #. **Optional (Recommended)**: Install and Link Julia dependencies.
 
@@ -143,13 +153,22 @@ Installation by Source Using Anaconda Environment for Unix-based Systems: Linux 
     as well as using ``method='ode'`` when solving the Master Equation with Arkane.
     Note that installing RMS has sometimes caused errors when running Cantera; this should not affect normal RMG use, but if you wish to run Cantera simulations you might need to use a separate conda environment without RMS in it.
 
-    Ensure that you have modified your environment variables as described above, and then run the following: ::
+    With your conda environment active, go back to the RMG-Py folder and run the following: ::
 
      source install_rms.sh
 
-    Follow the instructions that it provides for installing Julia and Juliaup,
-    which can involve several steps including restarting your terminal or shell.
-    Run the script again, until it finishes installing RMS and all of its dependencies, and reports that ReactionMechanismSimulator is installed.
+    If you do not have Julia, the script stops and tells you which commands to run to install Julia and Juliaup.
+    After installing them, restart your terminal, activate the conda environment, return to the RMG-Py folder, and run the script again.
+    Repeat until it reports::
+
+     ✅ ReactionMechanismSimulator is successfully installed!
+
+    The script asks you to confirm which conda environment to install into, and then downloads and compiles several hundred Julia packages.
+    This took about 4 minutes on a fast laptop, and may take considerably longer on other computers.
+
+    Do not be alarmed by lines such as ``ERROR: Method overwriting is not permitted during Module precompilation``, as long as you get the success message above.
+    They mean that Julia cannot save a compiled copy of RMS and some of the packages it uses, so it has to compile them each time they are loaded.
+    Expect RMG to pause, perhaps for a minute or so, whenever it first needs RMS.
 
     **Advanced Usage**:
     The ``install_rms.sh`` script has options, that can be set as environment variables or variables to the script.
@@ -159,7 +178,7 @@ Installation by Source Using Anaconda Environment for Unix-based Systems: Linux 
     In an automated workflow (eg. CI/CD), you may wish to set ``RMS_INSTALLER`` to ``continuous`` to skip the prompt.
     If you set ``RMS_INSTALLER`` to ``developer`` then it will link to a local version of RMS,
     so you must also specify ``RMS_PATH`` to point to your local clone of the ReactionMechanismSimulator.jl repository.
-    Exmaple usage: ::
+    Example usage: ::
 
      export RMS_BRANCH=for_rmg
      export RMS_INSTALLER=continuous
@@ -169,10 +188,6 @@ Installation by Source Using Anaconda Environment for Unix-based Systems: Linux 
 
      RMS_INSTALLER=developer RMS_PATH=$HOME/Code/ReactionMechanismSimulator.jl source install_rms.sh
 
-
-#. Finally, you can run RMG from any location by typing the following (given that you have prepared the input file as ``input.py`` in the current folder). ::
-
-    python replace/with/path/to/rmg.py input.py
 
 You may now use RMG-Py, Arkane, as well as any of the :ref:`Standalone Modules <modules>` included in the RMG-Py package.
 For more information about using conda, please check out the `conda user guide <https://docs.conda.io/projects/conda/en/latest/user-guide/getting-started.html>`_.
@@ -285,7 +300,11 @@ Make sure that the environment is active before running the tests: ``conda activ
 
     cd RMG-Py
     make test-database
-    
+
+Some of the tests write files into the ``RMG-Py`` and ``RMG-database`` folders, and do not always restore them exactly
+(for example, ``RMG-database/input/surface/libraries/metal.py`` gets reformatted).
+Check ``git status`` in both folders before you commit any changes.
+
 
 .. _vscode_testing:
 
@@ -306,8 +325,6 @@ You can use the following settings to configure the pytest framework::
     "python.testing.pytestEnabled": true,
     "python.testing.pytestPath": "python -m pytest",
     "python.testing.pytestArgs": [
-        "-p", "julia.pytestplugin",
-        "--julia-compiled-modules=no",
         "--ignore", "test/regression",
         "-m", "not functional",
         // "-n", "auto", // number of parallel processes, if you install pytest-xdist
@@ -317,10 +334,7 @@ You can use the following settings to configure the pytest framework::
 To run the tests, you can click the Run All Tests button in the Test Explorer view.
 Learn more at the `Python testing in Visual Studio Code <https://code.visualstudio.com/docs/python/testing>`_ documentation.
 
-Given the time taken for Julia to compile things every time it launches,
-you might find this to be painfully slow even for a simple test.
-It may be possible to use ``--julia-sysimage=JULIA_SYSIMAGE`` instead of ``--julia-compiled-modules=no``,
-or disable PyJulia entirely.
+If you have installed RMS, any test that uses it has to wait for Julia to compile RMS first, which can take a minute or so.
 If you find a better way to do this, or clearer instructions, 
 please `update this section <https://github.com/ReactionMechanismGenerator/RMG-Py/edit/main/documentation/source/users/rmg/installation/anacondaDeveloper.rst>`_.
 
@@ -329,6 +343,11 @@ Running Examples
 ================
 
 A number of basic examples can be run immediately.  Additional example input files can be found in the ``RMG-Py/examples`` folder.  Please read more on :ref:`Example Input Files <examples>` in the documentation.
+
+.. WARNING::
+    Each of these commands first deletes everything in its results folder (such as ``RMG-Py/testing/eg1``).
+    Copy any earlier results that you want to keep to somewhere else before you run it again.
+
     
 #. **Minimal Example**: this will run an Ethane pyrolysis model.  It should take less than a minute to complete. The results will be in the ``RMG-Py/testing/eg1`` folder::
 

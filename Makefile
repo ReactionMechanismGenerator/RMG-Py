@@ -7,14 +7,14 @@
 CC=gcc
 CXX=g++
 
-# Sentinel file written after a successful pip editable install.
-# Lives in the source tree; deleted by `make clean`.
-INSTALL_SENTINEL = .installed
+# Have pip only register the package. The extensions must already be built, so targets
+# using this depend on `build`; that also keeps `make -j` from running two builds at once.
+PIP_INSTALL = RMG_SKIP_EXT=1 python -m pip install --no-build-isolation -vv -e .
 
-.PHONY : all build check check-pydas clean install decython documentation test q2dtor
+.PHONY : all build check check-pydas clean ensure-installed install decython documentation test q2dtor
 
 # Default target: build any changed extensions in place, then ensure installed.
-all: check build $(INSTALL_SENTINEL)
+all: check build ensure-installed
 
 check: check-pydas
 	@ python utilities.py check-dependencies
@@ -27,20 +27,13 @@ check-pydas:
 build: check-pydas
 	python setup.py build_ext --inplace
 
-# Have pip only register the package. The extensions must already be built, so targets
-# using this depend on `build`; that also keeps `make -j` from running two builds at once.
-define DO_INSTALL
-	RMG_SKIP_EXT=1 python -m pip install --no-build-isolation -vv -e .
-	@ touch $(INSTALL_SENTINEL)
-endef
+# Skips pip if it has already installed this copy of the source in the active environment.
+ensure-installed: build
+	@ python utilities.py check-installed || $(PIP_INSTALL)
 
-# Runs only if the sentinel doesn't exist (`build` is order-only, so it doesn't force a reinstall).
-$(INSTALL_SENTINEL): | build
-	$(DO_INSTALL)
-
-# Explicit install target
+# Explicit install target: always runs pip.
 install: build
-	$(DO_INSTALL)
+	$(PIP_INSTALL)
 
 documentation:
 	$(MAKE) -C documentation html
@@ -49,7 +42,6 @@ documentation:
 clean:
 	@ python utilities.py clean
 	python -m pip uninstall --yes reactionmechanismgenerator || true  # can fail if RMG not installed at all
-	@ rm -f $(INSTALL_SENTINEL)
 
 clean-solver:
 	@ python utilities.py clean-solver
@@ -148,7 +140,7 @@ scoop: all
 eg4: all
 	mkdir -p testing/eg4
 	rm -rf testing/eg4/*
-	cp examples/thermoEstimator/input.py testing/eg4/input.py
+	cp examples/scripts/thermoEstimator/input.py testing/eg4/input.py
 	@ echo "Running thermo data estimator example. This tests QM."
 	python scripts/thermoEstimator.py testing/eg4/input.py
 
