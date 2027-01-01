@@ -32,12 +32,39 @@ This module contains utilities related to compilation and code maintenance.
 """
 
 import argparse
+import importlib.metadata
+import json
 import os
 import platform
 import re
 import shutil
 import subprocess
 import sys
+from urllib.parse import urlparse
+from urllib.request import url2pathname
+
+
+def check_installed():
+    """
+    Check whether pip has installed this copy of the source in the active Python environment.
+
+    Exits with status 1 if not, so that the Makefile can tell whether to run pip.
+    """
+    source_path = os.path.dirname(os.path.realpath(__file__))
+
+    # There may also be metadata in the source tree itself (from building), which doesn't mean it
+    # is installed. Only pip writes direct_url.json, which records where the source came from.
+    # (Some old versions of pip don't, in which case `make` just repeats the quick pip step.)
+    for distribution in importlib.metadata.distributions(name='reactionmechanismgenerator'):
+        direct_url = distribution.read_text('direct_url.json')
+        if direct_url:
+            installed_path = url2pathname(urlparse(json.loads(direct_url)['url']).path)
+            if os.path.realpath(installed_path) == source_path:
+                print(f'RMG-Py is already installed in {sys.prefix}')
+                return
+
+    print(f'RMG-Py is not yet installed in {sys.prefix} from {source_path}')
+    sys.exit(1)
 
 
 def check_dependencies():
@@ -389,6 +416,7 @@ if __name__ == '__main__':
 
     parser.add_argument('command', metavar='COMMAND', type=str,
                         choices=['check-dependencies',
+                                 'check-installed',
                                  'check-pydas',
                                  'clean',
                                  'clean-solver',
@@ -399,6 +427,8 @@ if __name__ == '__main__':
 
     if args.command == 'check-dependencies':
         check_dependencies()
+    elif args.command == 'check-installed':
+        check_installed()
     elif args.command == 'check-pydas':
         check_pydas()
     elif args.command == 'clean':
