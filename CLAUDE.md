@@ -23,7 +23,7 @@ git clone https://github.com/ReactionMechanismGenerator/RMG-database ../RMG-data
 make install
 ```
 
-`make install` runs `python utilities.py check-pydas` (which writes [rmgpy/solver/settings.pxi](rmgpy/solver/settings.pxi) — see Cython section), then `python setup.py build_ext --inplace`, then `RMG_SKIP_EXT=1 pip install --no-build-isolation -vv -e .`, then touches a `.installed` sentinel. Subsequent `make` invocations skip reinstall unless the sentinel is missing. `RMG_SKIP_EXT=1` makes `setup.py` omit the Cython extensions, so that pip only registers the package; without it, recent pip versions compile everything in a temporary directory that they then delete, and the next `make build` has to compile it all again.
+`make install` runs `python utilities.py check-pydas` (which writes [rmgpy/solver/settings.pxi](rmgpy/solver/settings.pxi) — see Cython section), then `python setup.py build_ext --inplace`, then `RMG_SKIP_EXT=1 pip install --no-build-isolation -vv -e .`. A plain `make` does the same but skips the pip step if `python utilities.py check-installed` finds that pip has already installed this source tree in the active environment. `RMG_SKIP_EXT=1` makes `setup.py` omit the Cython extensions, so that pip only registers the package; without it, recent pip versions compile everything in a temporary directory that they then delete, and the next `make build` has to compile it all again.
 
 **Always keep [environment.yml](environment.yml) and [.conda/meta.yaml](.conda/meta.yaml) in sync** — both define runtime deps and CI builds from `meta.yaml` for the conda package.
 
@@ -37,8 +37,8 @@ Cython modules are listed explicitly in `setup.py` `ext_modules`. **Some `.py` f
 
 Workflow:
 - `make build` — `check-pydas`, then incremental in-place `setup.py build_ext --inplace`. Fast. Use this after editing `.pyx`/`.pxd`/cythonized `.py`.
-- `make` (default `all`) — checks deps, runs `make build`, then pip-installs if the `.installed` sentinel is missing. Safe go-to. Installing depends on `build` in the `Makefile`, so that `make -j` never runs two `build_ext` at once; keep it that way.
-- `make clean` — removes `.so`, `.pyc`, generated `.c`, `build/`, and `.installed`. Also `pip uninstall`s the package.
+- `make` (default `all`) — checks deps, runs `make build`, then pip-installs unless pip's own records (`direct_url.json`) show that this source tree is already installed in the active environment. So each conda environment, and each checkout or worktree sharing one, is handled correctly. Safe go-to. Installing depends on `build` in the `Makefile`, so that `make -j` never runs two `build_ext` at once; keep it that way.
+- `make clean` — removes `.so`, `.pyc`, generated `.c`, and `build/`, including inside any worktrees under `.claude/`. Also `pip uninstall`s the package from the active environment.
 - `make decython` — deletes most `.so` files (keeps `_statmech.so`, `quantity.so`, and `rmgpy/solver/*.so`) so pure Python is loaded for debugging. **Pure Python mode is not reliably tested**; expect breakage.
 
 Cython conventions in this repo:
