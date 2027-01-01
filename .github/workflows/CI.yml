@@ -179,12 +179,16 @@ jobs:
           cd ..
           git clone -b $RMG_DATABASE_BRANCH https://github.com/ReactionMechanismGenerator/RMG-database.git
 
+      # Used below to compare the models without RMS and Julia installed. Cloning rmg_env avoids
+      # solving environment.yml a second time, which is slow and can hang. Do this before
+      # installing RMG, so that the clone contains only the conda packages.
+      - name: Make separate No-RMS conda env
+        timeout-minutes: 30 # this should take a few minutes at most.
+        run: |
+          conda create --name rmg_env_without_rms --clone rmg_env
+
       # RMG build step
       - run: make install
-
-      - name: Make separate No-RMS conda env
-        run: |
-          conda create --name rmg_env_without_rms -f environment.yml
 
       - name: Setup Juliaup
         uses: julia-actions/install-juliaup@v3
