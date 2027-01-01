@@ -113,9 +113,15 @@ Steps 1 and 2 set up your computer, and only need doing once.
 
     conda activate rmg_env
 
-#. Compile RMG-Py after activating the conda environment ::
+   You will need to do this in every new terminal in which you want to use RMG.
+
+#. Compile and install RMG-Py, after activating the conda environment ::
 
     make
+
+   This checks the dependencies, compiles the Cython extensions, and then installs RMG-Py into the active environment in "editable" mode,
+   so that changes you make to the Python source code take effect without reinstalling.
+   Repeat this step if you make another conda environment, or after you update or edit any of the compiled code.
 
    The Cython extensions are built in parallel, using up to 8 of the available CPUs by default.
    To change the number of simultaneous jobs (e.g. to use less memory), set the ``RMG_BUILD_JOBS`` environment variable::
@@ -126,18 +132,20 @@ Steps 1 and 2 set up your computer, and only need doing once.
    If you run ``python setup.py build_ext --inplace`` directly, you can also add ``--parallel N``,
    but that only controls the C compilation step, not the translation from Cython to C.
 
-#. **Optional**: add your RMG-Py folder to ``PATH`` to launch ``rmg.py`` from any folder.
+#. Check that it works by running a small example.
 
-   In general, this commands should be placed in the appropriate shell initialization file.
-   For Linux users using bash (the default on distributions mentioned here), these should be placed in ``~/.bashrc``.
-   For MacOS users using bash (default before MacOS Catalina), these should be placed in ``~/.bash_profile``, which you should create if it doesn't exist.
-   For MacOS users using zsh (default beginning in MacOS Catalina), these should be placed in ``~/.zshrc``. ::
+   Installing RMG-Py makes the ``rmg.py`` and ``Arkane.py`` commands available from any folder, whenever the environment is active.
+   There is no need to change your ``PATH``.
+   Make a new folder outside ``RMG-Py``, copy the minimal example into it, and run it from there
+   (replace ``YourFolder`` with the path leading to ``RMG-Py``)::
 
-    export PATH=YourFolder/RMG-Py/:$PATH
+    mkdir rmg_test
+    cd rmg_test
+    cp YourFolder/RMG-Py/examples/rmg/minimal/input.py .
+    rmg.py input.py
 
-   NOTE: Make sure to change ``YourFolder`` to the path leading to the ``RMG-Py`` code. Not doing so will lead to an error stating that python cannot find the module ``rmgpy``.
-
-   Be sure to either close and reopen your terminal to refresh your environment variables (``source ~/.bashrc`` or ``source ~/.zshrc``).
+   It should take less than a minute or so, and you should see ``MODEL GENERATION COMPLETED`` near the end of the output.
+   The results will be in the same folder as the input file.
 
 #. **Optional (Recommended)**: Install and Link Julia dependencies.
 
@@ -171,10 +179,6 @@ Steps 1 and 2 set up your computer, and only need doing once.
 
      RMS_INSTALLER=developer RMS_PATH=$HOME/Code/ReactionMechanismSimulator.jl source install_rms.sh
 
-
-#. Finally, you can run RMG from any location by typing the following (given that you have prepared the input file as ``input.py`` in the current folder). ::
-
-    python replace/with/path/to/rmg.py input.py
 
 You may now use RMG-Py, Arkane, as well as any of the :ref:`Standalone Modules <modules>` included in the RMG-Py package.
 For more information about using conda, please check out the `conda user guide <https://docs.conda.io/projects/conda/en/latest/user-guide/getting-started.html>`_.

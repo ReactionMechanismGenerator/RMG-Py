@@ -32,8 +32,7 @@ Running RMG
 
     rmg.py input.py
 
-   if the RMG-Py directory has been properly added to PATH. For the binary installation, this is done automatically,
-   but you will need to do this yourself if installing from source.
+   after activating your conda environment (for example with ``conda activate rmg_env``).
 
    For information on writing an RMG input file, please see the :ref:`documentation<input>`.
 
