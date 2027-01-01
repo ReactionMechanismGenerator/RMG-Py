@@ -140,7 +140,7 @@ scoop: all
 eg4: all
 	mkdir -p testing/eg4
 	rm -rf testing/eg4/*
-	cp examples/thermoEstimator/input.py testing/eg4/input.py
+	cp examples/scripts/thermoEstimator/input.py testing/eg4/input.py
 	@ echo "Running thermo data estimator example. This tests QM."
 	python scripts/thermoEstimator.py testing/eg4/input.py
 
