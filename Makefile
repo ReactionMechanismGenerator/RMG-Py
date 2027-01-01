@@ -11,32 +11,36 @@ CXX=g++
 # Lives in the source tree; deleted by `make clean`.
 INSTALL_SENTINEL = .installed
 
-.PHONY : all build check clean install decython documentation test q2dtor
+.PHONY : all build check check-pydas clean install decython documentation test q2dtor
 
-# Default target: ensure installed, then build any changed extensions in place.
-all: check $(INSTALL_SENTINEL) build check
+# Default target: build any changed extensions in place, then ensure installed.
+all: check build $(INSTALL_SENTINEL)
 
-check:
+check: check-pydas
 	@ python utilities.py check-dependencies
+
+# Writes rmgpy/solver/settings.pxi, which the solver extensions need.
+check-pydas:
 	@ python utilities.py check-pydas
 
+# Incremental in-place build; skips pip entirely.
+build: check-pydas
+	python setup.py build_ext --inplace
+
+# Have pip only register the package. The extensions must already be built, so targets
+# using this depend on `build`; that also keeps `make -j` from running two builds at once.
 define DO_INSTALL
-	@ python utilities.py check-pydas
-	python -m pip install --no-build-isolation -vv -e .
+	RMG_SKIP_EXT=1 python -m pip install --no-build-isolation -vv -e .
 	@ touch $(INSTALL_SENTINEL)
 endef
 
-# Runs only if the sentinel doesn't exist.
-$(INSTALL_SENTINEL):
+# Runs only if the sentinel doesn't exist (`build` is order-only, so it doesn't force a reinstall).
+$(INSTALL_SENTINEL): | build
 	$(DO_INSTALL)
 
 # Explicit install target
-install:
+install: build
 	$(DO_INSTALL)
-
-# Incremental in-place build; skips pip entirely.
-build:
-	python setup.py build_ext --inplace
 
 documentation:
 	$(MAKE) -C documentation html

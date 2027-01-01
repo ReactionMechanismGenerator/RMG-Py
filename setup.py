@@ -27,6 +27,7 @@
 #                                                                             #
 ###############################################################################
 
+import os
 import sys
 
 from setuptools import setup
@@ -135,6 +136,12 @@ ext_modules = [
     'rmgpy/solver/mbSampled.pyx',
     'rmgpy/solver/surface.pyx',
 ]
+
+# `make install` sets RMG_SKIP_EXT=1 for its `pip install -e` step, because it has already
+# built the extensions in place. This just saves wasted time.
+if os.environ.get('RMG_SKIP_EXT') == '1':
+    print('RMG_SKIP_EXT=1: not building the Cython extensions.')
+    ext_modules = []
 
 scripts = [
     'rmg.py',
