@@ -138,8 +138,7 @@ ext_modules = [
 ]
 
 # `make install` sets RMG_SKIP_EXT=1 for its `pip install -e` step, because it has already
-# built the extensions in place. Otherwise recent versions of pip would compile them all
-# again, in a temporary directory that they then delete.
+# built the extensions in place. This just saves wasted time.
 if os.environ.get('RMG_SKIP_EXT') == '1':
     print('RMG_SKIP_EXT=1: not building the Cython extensions.')
     ext_modules = []

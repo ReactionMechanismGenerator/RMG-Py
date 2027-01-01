@@ -21,8 +21,6 @@ check:
 	@ python utilities.py check-pydas
 
 # Build the extensions in place first, then have pip only register the package.
-# If pip built them, it would do so in a temporary directory that it then deletes,
-# so the next `make build` would compile everything a second time.
 define DO_INSTALL
 	@ python utilities.py check-pydas
 	python setup.py build_ext --inplace
