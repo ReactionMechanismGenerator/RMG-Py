@@ -75,16 +75,17 @@ directives = {
     # 'embedsignature': True,
 }
 
-# Number of extensions to cythonize, and then to compile, at the same time. The cap limits memory
-# use (up to 400 MB per job), and more jobs would hardly help because a few big files dominate.
+# Number of extensions to cythonize and compile, at the same time.
 # Set RMG_BUILD_JOBS to override.
 if os.environ.get('RMG_BUILD_JOBS'):
     build_jobs = int(os.environ['RMG_BUILD_JOBS'])
 else:
     try:
         cpus = len(os.sched_getaffinity(0))  # respects the limits set by e.g. Slurm
-    except AttributeError:  # not available on macOS
+    except (AttributeError, OSError):  # not available on macOS, or system call failed
         cpus = os.cpu_count() or 1
+    # The cap of 8 limits memory use (up to 400 MB per job).
+    # More jobs would hardly help because a few big files dominate.
     build_jobs = min(cpus, 8)
 
 ext_modules = [
