@@ -153,13 +153,22 @@ Steps 1 and 2 set up your computer, and only need doing once.
     as well as using ``method='ode'`` when solving the Master Equation with Arkane.
     Note that installing RMS has sometimes caused errors when running Cantera; this should not affect normal RMG use, but if you wish to run Cantera simulations you might need to use a separate conda environment without RMS in it.
 
-    Ensure that you have modified your environment variables as described above, and then run the following: ::
+    With your conda environment active, go back to the RMG-Py folder and run the following: ::
 
      source install_rms.sh
 
-    Follow the instructions that it provides for installing Julia and Juliaup,
-    which can involve several steps including restarting your terminal or shell.
-    Run the script again, until it finishes installing RMS and all of its dependencies, and reports that ReactionMechanismSimulator is installed.
+    If you do not have Julia, the script stops and tells you which commands to run to install Julia and Juliaup.
+    After installing them, restart your terminal, activate the conda environment, return to the RMG-Py folder, and run the script again.
+    Repeat until it reports::
+
+     ✅ ReactionMechanismSimulator is successfully installed!
+
+    The script asks you to confirm which conda environment to install into, and then downloads and compiles several hundred Julia packages.
+    This took about 4 minutes on a fast laptop, and may take considerably longer on other computers.
+
+    Do not be alarmed by lines such as ``ERROR: Method overwriting is not permitted during Module precompilation``, as long as you get the success message above.
+    They mean that Julia cannot save a compiled copy of RMS and some of the packages it uses, so it has to compile them each time they are loaded.
+    Expect RMG to pause, perhaps for a minute or so, whenever it first needs RMS.
 
     **Advanced Usage**:
     The ``install_rms.sh`` script has options, that can be set as environment variables or variables to the script.
@@ -169,7 +178,7 @@ Steps 1 and 2 set up your computer, and only need doing once.
     In an automated workflow (eg. CI/CD), you may wish to set ``RMS_INSTALLER`` to ``continuous`` to skip the prompt.
     If you set ``RMS_INSTALLER`` to ``developer`` then it will link to a local version of RMS,
     so you must also specify ``RMS_PATH`` to point to your local clone of the ReactionMechanismSimulator.jl repository.
-    Exmaple usage: ::
+    Example usage: ::
 
      export RMS_BRANCH=for_rmg
      export RMS_INSTALLER=continuous
