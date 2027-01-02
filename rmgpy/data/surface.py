@@ -286,16 +286,13 @@ class MetalDatabase(object):
         points to the top-level folder of the metal database.
         """
         path = os.path.abspath(path)
-        if not os.path.exists(path):
-            os.mkdir(path)
-        self.save_libraries(os.path.join(path, 'libraries/metal.py'))
+        self.save_libraries(os.path.join(path, 'libraries', 'metal.py'))
 
     def save_libraries(self, path):
         """
         Save the metal libraries to the given `path` on disk, where `path`
-        points to the top-level folder of the metal libraries.
+        points to the metal library file (not a folder). Any missing parent
+        folders are created.
         """
-        if not os.path.exists(path):
-            os.mkdir(path)
         for library in self.libraries.keys():
             self.libraries[library].save(path)
