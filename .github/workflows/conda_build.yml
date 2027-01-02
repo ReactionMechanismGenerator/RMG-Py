@@ -52,13 +52,16 @@ jobs:
           activate-environment: ""
 
       - name: Install Build Tools
-        run: conda install -y python anaconda-client conda-build
+        run: conda install -y python anaconda-client conda-build conda-rattler-solver
 
       - name: Show solver and runner info
         # Small diagnostic snapshot.
+        env:
+          CONDA_SOLVER: rattler # as in the build step; overrides the solver that setup-miniconda puts in .condarc
         run: |
           conda info
           conda config --show-sources
+          conda config --show solver # the one actually used
           conda list -n base | sed -n '1,40p'
           uname -a
           sysctl hw.memsize hw.ncpu hw.physicalcpu 2>/dev/null || cat /proc/meminfo 2>/dev/null | head -3 || true
@@ -66,6 +69,10 @@ jobs:
       - name: Build Binary
         env:
           CONDA_VERBOSITY: "1"
+          # conda's default solver (libmamba) can take over 20 minutes to solve the recipe's run
+          # requirements on Linux, and the runner is often shut down before it finishes.
+          # The rattler solver takes seconds.
+          CONDA_SOLVER: rattler
           CONDA_TOKEN: ${{ secrets.ANACONDA_TOKEN }}
         run: |
           conda config --remove-key channels || true
