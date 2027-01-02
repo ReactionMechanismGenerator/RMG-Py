@@ -475,7 +475,10 @@ rotors = [HinderedRotor1DArray(
         assert rotors[0].symmetry == scan_rotors[0].symmetry
         assert np.allclose(rotors[0].fourier.value_si, scan_rotors[0].fourier.value_si, rtol=1e-6, atol=1e-3)
         assert h2o2.conformer.E0.value_si == pytest.approx(h2o2_scan.conformer.E0.value_si, rel=1e-12)
-        assert h2o2.conformer.get_entropy(298.15) == pytest.approx(h2o2_scan.conformer.get_entropy(298.15), rel=1e-6)
+        # HinderedRotor.get_hamiltonian uses single precision, so round-off moves the energy levels by about
+        # 1 J/mol, and the entropy by a few mJ/(mol*K), depending on the CPU and LAPACK library. The rotor
+        # contributes about 10.8 J/(mol*K), so this still checks that it is included correctly.
+        assert h2o2.conformer.get_entropy(298.15) == pytest.approx(h2o2_scan.conformer.get_entropy(298.15), abs=0.02)
 
     def test_scanlog_class(self):
         """
