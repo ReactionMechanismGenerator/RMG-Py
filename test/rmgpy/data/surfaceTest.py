@@ -74,19 +74,23 @@ class TestMetalDatabase:
         assert repr(self.database.get_binding_energies(test_entry.label)) == repr(test_entry.binding_energies)
         assert repr(self.database.get_surface_site_density(test_entry.label)) == repr(test_entry.surface_site_density)
 
-    def test_write_entry_to_database(self):
-        """Test we can write an entry to the database"""
+    def test_write_entry_to_database(self, tmp_path):
+        """
+        Test we can add an entry to the database, save it, and load it back.
 
+        The database is saved to a new temporary folder, so that running the tests does not
+        modify RMG-database.
+        """
         test_entry = Entry(
             index=100,
             label="Me111",
             binding_energies={
-                "H": Energy(0.0, "eV/molecule"),
-                "C": Energy(0.0, "eV/molecule"),
-                "N": Energy(0.0, "eV/molecule"),
-                "O": Energy(0.0, "eV/molecule"),
+                "H": Energy(-1.0, "eV/molecule"),
+                "C": Energy(-2.0, "eV/molecule"),
+                "N": Energy(-3.0, "eV/molecule"),
+                "O": Energy(-4.0, "eV/molecule"),
             },
-            surface_site_density=SurfaceConcentration(0.0, "mol/cm^2"),
+            surface_site_density=SurfaceConcentration(2.5e-09, "mol/cm^2"),
             facet="111",
             metal="Me",
             short_desc="fcc",
@@ -95,27 +99,37 @@ class TestMetalDatabase:
             """,
         )
 
-        MetalLib = self.database.libraries["surface"]
-        self.database.add_entry(test_entry)
+        # use a separate database, so that the other tests don't see the new entry
+        database = MetalDatabase()
+        database.load(os.path.join(settings["database.directory"], "surface"))
+        database.add_entry(test_entry)
 
         # test to see if the entry was added
-        assert repr(self.database.get_binding_energies(test_entry.label)) == repr(test_entry.binding_energies)
-        assert repr(self.database.get_surface_site_density(test_entry.label)) == repr(test_entry.surface_site_density)
+        assert repr(database.get_binding_energies(test_entry.label)) == repr(test_entry.binding_energies)
+        assert repr(database.get_surface_site_density(test_entry.label)) == repr(test_entry.surface_site_density)
 
-        # write the new entry
-        self.database.save(os.path.join(settings["database.directory"], "surface"))
-        # MetalLib.save_entry(os.path.join(settings['database.directory'], 'surface/libraries/metal.py'), test_entry)
+        # write the database to a folder that doesn't exist yet, and read it back
+        save_path = str(tmp_path / "surface")
+        database.save(save_path)
+        saved_database = MetalDatabase()
+        saved_database.load(save_path)
 
-        # test to see if entry was written
-        with open(
-            os.path.join(settings["database.directory"], "surface/libraries/metal.py"),
-            "r",
-        ) as f:
-            if "Me111" in f.read():
-                self.database.remove_entry(test_entry)
-                self.database.save(os.path.join(settings["database.directory"], "surface"))
-            else:
-                raise DatabaseError("Unable to write entry to database.")
+        # test that the new entry and all the existing ones were written correctly
+        entries = database.libraries["surface"].entries
+        saved_entries = saved_database.libraries["surface"].entries
+        assert set(saved_entries) == set(entries)
+        assert len(saved_entries) == len(self.database.libraries["surface"].entries) + 1
+        for label, entry in entries.items():
+            saved_entry = saved_entries[label]
+            assert saved_entry.metal == entry.metal
+            assert saved_entry.facet == entry.facet
+            assert {element: energy.value_si for element, energy in saved_entry.binding_energies.items()} == pytest.approx(
+                {element: energy.value_si for element, energy in entry.binding_energies.items()}
+            )
+            # the densities are around 1e-5 mol/m^2, so turn off pytest's default absolute tolerance of 1e-12
+            assert saved_entry.surface_site_density.value_si == pytest.approx(
+                entry.surface_site_density.value_si, rel=1e-9, abs=0
+            )
 
     def test_load_from_label(self):
         """Test we can obtain metal parameters from a string"""
