@@ -32,6 +32,7 @@ This module contains unit tests of the :mod:`arkane.ess.gaussian` module.
 """
 
 import os
+import re
 import shutil
 
 
@@ -70,7 +71,11 @@ class OutputTest:
         with open(os.path.join(benzyl_path, "output.py"), "r") as f:
             lines = f.readlines()
         assert "conformer(\n" in lines
-        assert "    E0 = (193.749, 'kJ/mol'),\n" in lines
+        # Check the format of the E0 line, not its value: the value depends on the energy
+        # corrections in RMG-database, and is tested in statmechTest.py.
+        conformer_lines = lines[lines.index("conformer(\n"):]
+        assert conformer_lines[1] == "    label = 'C7H7',\n"
+        assert re.fullmatch(r"    E0 = \(-?\d+(\.\d+)?, 'kJ/mol'\),\n", conformer_lines[2])
         assert "thermo(\n" in lines
         assert "        Cp0 = (33.2579, 'J/(mol*K)'),\n" in lines
 

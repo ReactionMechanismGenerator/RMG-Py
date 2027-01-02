@@ -32,18 +32,82 @@ This module contains unit tests of the :mod:`arkane.statmech` module.
 """
 
 import os
-
+import shutil
 
 import numpy as np
 
 from rmgpy.species import Species
 from rmgpy.exceptions import InputError
+from rmgpy.statmech import HinderedRotor
 
 from arkane import Arkane
 from arkane.ess.qchem import QChemLog
 from arkane.modelchem import LevelOfTheory
 from arkane.statmech import ScanLog, StatMechJob, determine_rotor_symmetry, is_linear
 import pytest
+
+H2O2_DATA_DIR = os.path.abspath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "arkane", "data", "H2O2")
+)
+H2O2_LEVEL_OF_THEORY = LevelOfTheory("b3lyp", "6-311+g(3df,2p)")
+H2O2_INPUT = """#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+
+bonds = {{'H-O': 2, 'O-O': 1}}
+
+externalSymmetry = 2
+
+spinMultiplicity = 1
+
+opticalIsomers = 1
+
+energy = {{'b3lyp/6-311+g(3df,2p)': Log('{energy}')}}
+
+geometry = Log('{freq}')
+
+frequencies = Log('{freq}')
+
+rotors = [{rotors}]
+
+"""
+H2O2_SCAN_ROTOR = "HinderedRotor(scanLog=Log('{scan}'), pivots=[1, 2], top=[1, 3], symmetry=1, fit='fourier')"
+
+# Expected E0 (J/mol) of H2O2 from the b3lyp/6-311+g(3df,2p) logs in arkane/data/H2O2.
+# This value is not intrinsic to the log files: it includes the atom energy corrections
+# (atom_energies, atom_hf, atom_thermal) and bond additivity corrections from
+# input/quantum_corrections/data.py in RMG-database, so it must be updated whenever those data
+# change (last updated for the ATcT atom enthalpies, RMG-database #603). The StatMechJob is
+# created directly, so the frequency scale factor is 1 and does not come from RMG-database.
+# Only test_h2o2_e0_with_database_corrections should compare against it.
+H2O2_E0 = -145935.26733679877
+
+BENZYL_DATA_DIR = os.path.abspath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "arkane", "data", "Benzyl")
+)
+# Expected E0 (J/mol) of benzyl from the CBS-QB3 logs in arkane/data/Benzyl, loaded through an
+# Arkane input file with bond corrections. Like H2O2_E0, it includes the atom energy corrections
+# and bond additivity corrections from RMG-database; here the frequency scale factor for CBS-QB3
+# also comes from RMG-database. It must be updated whenever input/quantum_corrections/data.py
+# changes. Only test_benzyl_e0_with_database_corrections should compare against it.
+BENZYL_E0 = 195160.8829618757
+
+
+def load_h2o2(species_path, input_text):
+    """Write ``input_text`` to ``species_path`` and load it with a StatMechJob."""
+    os.makedirs(os.path.dirname(species_path), exist_ok=True)
+    with open(species_path, "w") as f:
+        f.write(input_text)
+    h2o2 = Species(label="H2O2", smiles="OO")
+    assert h2o2.conformer is None
+    statmech_job = StatMechJob(species=h2o2, path=species_path)
+    statmech_job.level_of_theory = H2O2_LEVEL_OF_THEORY
+    statmech_job.load(pdep=False, plot=False)
+    return h2o2, statmech_job
+
+
+def get_hindered_rotors(conformer):
+    """Return the hindered rotor modes of ``conformer``."""
+    return [mode for mode in conformer.modes if isinstance(mode, HinderedRotor)]
 
 
 class TestStatmech:
@@ -186,49 +250,93 @@ class TestStatmech:
         assert not is_linear(xyz8)
         assert not is_linear(xyz10)
 
-    def test_specifying_absolute_file_paths(self):
-        """Test specifying absolute file paths of statmech files"""
-        h2o2_input = """#!/usr/bin/env python
-# -*- coding: utf-8 -*-
+    def test_specifying_absolute_file_paths(self, tmp_path):
+        """
+        Test specifying absolute file paths of statmech files.
 
-bonds = {{'H-O': 2, 'O-O': 1}}
+        The species file is written to a directory that contains no log files, so loading only
+        succeeds if the absolute paths are followed. The result is compared with loading copies
+        of the same log files given by paths relative to the species file. Both loads apply the
+        same energy corrections, so this test does not depend on the RMG-database values.
+        """
+        log_names = {"energy": "sp_a19032.out", "freq": "freq_a19031.out", "scan": "scan_a19034.out"}
 
-externalSymmetry = 2
+        abs_paths = {key: os.path.join(H2O2_DATA_DIR, name) for key, name in log_names.items()}
+        abs_input = H2O2_INPUT.format(energy=abs_paths["energy"], freq=abs_paths["freq"],
+                                      rotors=H2O2_SCAN_ROTOR.format(scan=abs_paths["scan"]))
+        h2o2_abs, job_abs = load_h2o2(str(tmp_path / "absolute" / "H2O2.py"), abs_input)
 
-spinMultiplicity = 1
+        rel_dir = tmp_path / "relative"
+        rel_dir.mkdir()
+        for name in log_names.values():
+            shutil.copy(os.path.join(H2O2_DATA_DIR, name), rel_dir / name)
+        rel_input = H2O2_INPUT.format(energy=log_names["energy"], freq=log_names["freq"],
+                                      rotors=H2O2_SCAN_ROTOR.format(scan=log_names["scan"]))
+        h2o2_rel, job_rel = load_h2o2(str(rel_dir / "H2O2.py"), rel_input)
 
-opticalIsomers = 1
+        assert h2o2_abs.conformer.E0.value_si == pytest.approx(h2o2_rel.conformer.E0.value_si, rel=1e-12)
+        assert len(job_abs.raw_hindered_rotor_data) == 1
+        assert np.array_equal(job_abs.raw_hindered_rotor_data[0][4], job_rel.raw_hindered_rotor_data[0][4])
+        assert h2o2_abs.conformer.get_entropy(298.15) == pytest.approx(h2o2_rel.conformer.get_entropy(298.15),
+                                                                       rel=1e-12)
 
-energy = {{'b3lyp/6-311+g(3df,2p)': Log('{energy}')}}
+    @pytest.mark.database
+    def test_h2o2_e0_with_database_corrections(self, tmp_path):
+        """
+        Test the corrected E0 of H2O2 against a stored value.
 
-geometry = Log('{freq}')
+        This is the one test that checks the energy corrections from RMG-database end to end,
+        so it has to be updated when input/quantum_corrections/data.py changes (see H2O2_E0).
+        E0 does not depend on the hindered rotor, so none is loaded.
+        """
+        input_text = H2O2_INPUT.format(energy=os.path.join(H2O2_DATA_DIR, "sp_a19032.out"),
+                                       freq=os.path.join(H2O2_DATA_DIR, "freq_a19031.out"),
+                                       rotors="")
+        h2o2, _ = load_h2o2(str(tmp_path / "H2O2.py"), input_text)
+        assert round(abs(h2o2.conformer.E0.value_si - H2O2_E0), 7) == 0
 
-frequencies = Log('{freq}')
+    @pytest.mark.database
+    def test_benzyl_e0_with_database_corrections(self, tmp_path):
+        """
+        Test the corrected E0 of benzyl against a stored value.
 
-rotors = [HinderedRotor(scanLog=Log('{scan}'), pivots=[1, 2], top=[1, 3], symmetry=1, fit='fourier')]
+        This complements test_h2o2_e0_with_database_corrections: it covers carbon, a composite
+        method (CBS-QB3), and the frequency scale factor and bond additivity corrections that an
+        Arkane input file looks up in RMG-database. It must be updated when
+        input/quantum_corrections/data.py changes (see BENZYL_E0). E0 does not depend on the
+        hindered rotor, so none is loaded.
+        """
+        (tmp_path / "input.py").write_text(
+            'modelChemistry = "CBS-QB3"\n'
+            "useHinderedRotors = False\n"
+            "useBondCorrections = True\n"
+            "species('C7H7', 'benzyl.py')\n"
+            "statmech('C7H7')\n"
+        )
+        energy_path = os.path.join(BENZYL_DATA_DIR, "BenzylEnergy.log")
+        freq_path = os.path.join(BENZYL_DATA_DIR, "BenzylFreq.log")
+        (tmp_path / "benzyl.py").write_text(
+            "bonds = {'C=C': 3, 'C-C': 4, 'C-H': 7}\n"
+            "externalSymmetry = 2\n"
+            "spinMultiplicity = 2\n"
+            "opticalIsomers = 1\n"
+            f"energy = {{'CBS-QB3': Log('{energy_path}')}}\n"
+            f"geometry = Log('{freq_path}')\n"
+            f"frequencies = Log('{freq_path}')\n"
+        )
+        job_list = Arkane().load_input_file(str(tmp_path / "input.py"))
+        statmech_jobs = [job for job in job_list if isinstance(job, StatMechJob)]
+        assert len(statmech_jobs) == 1
+        statmech_jobs[0].load(pdep=False, plot=False)
+        assert statmech_jobs[0].species.conformer.E0.value_si == pytest.approx(BENZYL_E0, abs=1e-3)
 
-"""
-        cwd = os.path.abspath(os.path.dirname(__file__))
-        abs_arkane_path = os.path.join(cwd, "..", "..", "arkane")  # this is the absolute path to `.../RMG-Py/arkane`
-        energy_path = os.path.join("arkane", "data", "H2O2", "sp_a19032.out")
-        freq_path = os.path.join("arkane", "data", "H2O2", "freq_a19031.out")
-        scan_path = os.path.join("arkane", "data", "H2O2", "scan_a19034.out")
-        h2o2_input = h2o2_input.format(energy=energy_path, freq=freq_path, scan=scan_path)
-        h2o2_path = os.path.join(abs_arkane_path, "data", "H2O2", "H2O2.py")
-        if not os.path.exists(os.path.dirname(h2o2_path)):
-            os.makedirs(os.path.dirname(h2o2_path))
-        with open(h2o2_path, "w") as f:
-            f.write(h2o2_input)
-        h2o2 = Species(label="H2O2", smiles="OO")
-        assert h2o2.conformer is None
-        statmech_job = StatMechJob(species=h2o2, path=h2o2_path)
-        statmech_job.level_of_theory = LevelOfTheory("b3lyp", "6-311+g(3df,2p)")
-        statmech_job.load(pdep=False, plot=False)
-        assert round(abs(h2o2.conformer.E0.value_si - -146031.49933673252), 7) == 0
-        os.remove(h2o2_path)
+    def test_hinder_rotor_from_1d_array(self, tmp_path):
+        """
+        Test assigning hindered rotor 1D PES profile directly to HinderedRotor1DArray.
 
-    def test_hinder_rotor_from_1d_array(self):
-        """Test assigning hindered rotor 1D PES profile directly to HinderedRotor1DArray"""
+        The arrays below are the scan energies from arkane/data/H2O2/scan_a19034.out, so the
+        resulting rotor and conformer should match those from loading the scan log itself.
+        """
         h2o2_input = """#!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
@@ -349,26 +457,28 @@ rotors = [HinderedRotor1DArray(
                 6.14367036e-01,
             ]
         )
-        cwd = os.path.abspath(os.path.dirname(__file__))
-        abs_arkane_path = os.path.join(cwd, "..", "..", "arkane")  # this is the absolute path to `.../RMG-Py/arkane`
-        energy_path = os.path.join("arkane", "data", "H2O2", "sp_a19032.out")
-        freq_path = os.path.join("arkane", "data", "H2O2", "freq_a19031.out")
-        h2o2_input = h2o2_input.format(energy=energy_path, freq=freq_path, angles=angles, energies=energies)
-        h2o2_path = os.path.join(abs_arkane_path, "data", "H2O2", "H2O2_PES.py")
-        os.makedirs(os.path.dirname(h2o2_path), exist_ok=True)
-        with open(h2o2_path, "w") as f:
-            f.write(h2o2_input)
-        h2o2 = Species(label="H2O2", smiles="OO")
-        assert h2o2.conformer is None
-        statmech_job = StatMechJob(species=h2o2, path=h2o2_path)
-        statmech_job.level_of_theory = LevelOfTheory("b3lyp", "6-311+g(3df,2p)")
-        statmech_job.load(pdep=False, plot=False)
+        energy_path = os.path.join(H2O2_DATA_DIR, "sp_a19032.out")
+        freq_path = os.path.join(H2O2_DATA_DIR, "freq_a19031.out")
+        h2o2_input = h2o2_input.format(energy=energy_path, freq=freq_path)
+        h2o2, statmech_job = load_h2o2(str(tmp_path / "array" / "H2O2_PES.py"), h2o2_input)
         assert len(statmech_job.raw_hindered_rotor_data) == 1
         assert statmech_job.raw_hindered_rotor_data[0][2] == 1
         assert np.allclose(statmech_job.raw_hindered_rotor_data[0][3], angles, atol=1e-6)
         assert np.allclose(statmech_job.raw_hindered_rotor_data[0][4], energies, atol=1e-6)
-        assert round(abs(h2o2.conformer.E0.value_si - -146031.49933673252), 7) == 0
-        os.remove(h2o2_path)
+
+        scan_input = H2O2_INPUT.format(energy=energy_path, freq=freq_path,
+                                       rotors=H2O2_SCAN_ROTOR.format(scan=os.path.join(H2O2_DATA_DIR, "scan_a19034.out")))
+        h2o2_scan, _ = load_h2o2(str(tmp_path / "scan" / "H2O2.py"), scan_input)
+
+        rotors, scan_rotors = get_hindered_rotors(h2o2.conformer), get_hindered_rotors(h2o2_scan.conformer)
+        assert len(rotors) == len(scan_rotors) == 1
+        assert rotors[0].symmetry == scan_rotors[0].symmetry
+        assert np.allclose(rotors[0].fourier.value_si, scan_rotors[0].fourier.value_si, rtol=1e-6, atol=1e-3)
+        assert h2o2.conformer.E0.value_si == pytest.approx(h2o2_scan.conformer.E0.value_si, rel=1e-12)
+        # HinderedRotor.get_hamiltonian uses single precision, so round-off moves the energy levels by about
+        # 1 J/mol, and the entropy by a few mJ/(mol*K), depending on the CPU and LAPACK library. The rotor
+        # contributes about 10.8 J/(mol*K), so this still checks that it is included correctly.
+        assert h2o2.conformer.get_entropy(298.15) == pytest.approx(h2o2_scan.conformer.get_entropy(298.15), abs=0.02)
 
     def test_scanlog_class(self):
         """

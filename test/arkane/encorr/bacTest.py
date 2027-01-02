@@ -203,6 +203,10 @@ class TestBAC:
         """
         Test that Melius BAC parameters can be derived.
         """
+        # The fits start from random initial guesses, and with so few iterations an unlucky guess can
+        # give a fit that is worse than no correction. Fix the seed so that the result is reproducible.
+        np.random.seed(0)
+
         self.bac.level_of_theory = self.lot_fit
         self.bac.bac_type = "m"
         self._clear_bac_data()
